@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3D Planet Motion Simulator</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+        font-family: Arial, sans-serif;
+        color: white;
+    }
+
+    #ui {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0,0,0,0.7);
+        padding: 15px;
+        border-radius: 10px;
+        width: 200px;
+    }
+
+    #ui h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        text-align: center;
+    }
+
+    #ui label {
+        font-size: 14px;
+    }
+
+    #ui input {
+        width: 100%;
+    }
+
+    #ui button {
+        width: 100%;
+        padding: 8px;
+        margin-top: 10px;
+        background: #00bcd4;
+        border: none;
+        color: white;
+        cursor: pointer;
+        border-radius: 5px;
+    }
+
+    #ui button:hover {
+        background: #0097a7;
+    }
+</style>
+</head>
+<body>
+
+<div id="ui">
+    <h2>🌌 Planet Controls</h2>
+    <label>Speed</label>
+    <input type="range" id="speed" min="0" max="5" step="0.1" value="1">
+    <button id="toggle">Pause</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    camera.position.set(0, 100, 200);
+    controls.update();
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0xffffff, 2);
+    scene.add(pointLight);
+
+    // Starfield
+    const starsGeometry = new THREE.BufferGeometry();
+    const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff });
+    const starVertices = [];
+    for(let i=0; i<10000; i++){
+        starVertices.push(
+            THREE.MathUtils.randFloatSpread(2000),
+            THREE.MathUtils.randFloatSpread(2000),
+            THREE.MathUtils.randFloatSpread(2000)
+        );
+    }
+    starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+    const stars = new THREE.Points(starsGeometry, starsMaterial);
+    scene.add(stars);
+
+    // Sun
+    const sunGeometry = new THREE.SphereGeometry(16, 32, 32);
+    const sunMaterial = new THREE.MeshBasicMaterial({ color: 0xffa500 });
+    const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+    scene.add(sun);
+
+    const planets = [];
+
+    function createPlanet(size, distance, color, speed){
+        const geometry = new THREE.SphereGeometry(size, 32, 32);
+        const material = new THREE.MeshStandardMaterial({ color: color });
+        const planet = new THREE.Mesh(geometry, material);
+
+        const pivot = new THREE.Object3D();
+        scene.add(pivot);
+        pivot.add(planet);
+        planet.position.x = distance;
+
+        planets.push({ planet, pivot, speed });
+    }
+
+    // Create 8 planets
+    createPlanet(2, 28, 0xb0b0b0, 0.04);   // Mercury
+    createPlanet(3, 40, 0xffcc99, 0.015);  // Venus
+    createPlanet(3.5, 55, 0x3399ff, 0.01); // Earth
+    createPlanet(2.5, 70, 0xff3300, 0.008);// Mars
+    createPlanet(8, 95, 0xffcc66, 0.002);  // Jupiter
+    createPlanet(7, 125, 0xffddaa, 0.0009);// Saturn
+    createPlanet(5, 155, 0x66ccff, 0.0004);// Uranus
+    createPlanet(5, 185, 0x3366ff, 0.0001);// Neptune
+
+    let speedMultiplier = 1;
+    let isPaused = false;
+
+    document.getElementById("speed").addEventListener("input", (e)=>{
+        speedMultiplier = e.target.value;
+    });
+
+    document.getElementById("toggle").addEventListener("click", ()=>{
+        isPaused = !isPaused;
+        document.getElementById("toggle").innerText = isPaused ? "Resume" : "Pause";
+    });
+
+    function animate(){
+        requestAnimationFrame(animate);
+
+        if(!isPaused){
+            planets.forEach(obj=>{
+                obj.pivot.rotation.y += obj.speed * speedMultiplier;
+                obj.planet.rotation.y += 0.01;
+            });
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener("resize", ()=>{
+        camera.aspect = window.innerWidth/window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+</script>
+
+</body>
+</html>
